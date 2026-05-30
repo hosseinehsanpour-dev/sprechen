@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KMS Interview Prep — Hossein</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #181b24; --surface2: #21263a;
+    --border2: rgba(255,255,255,0.13); --text: #e8eaf0; --muted: #7a8099;
+    --accent: #4f8ef7; --accent-dim: rgba(79,142,247,0.15); --amber: #f7b94f;
+  }
+  body {
+    font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 2rem 1rem; gap: 2rem;
+  }
+  header { text-align: center; }
+  header h1 {
+    font-family: 'DM Serif Display', serif; font-size: 2.2rem; font-weight: 400;
+    letter-spacing: -0.02em; color: #fff; margin-bottom: 0.5rem;
+  }
+  header p { font-size: 0.9rem; color: var(--muted); direction: rtl; line-height: 1.7; }
+  .cards { display: flex; gap: 1.25rem; flex-wrap: wrap; justify-content: center; max-width: 720px; width: 100%; }
+  .tool {
+    flex: 1 1 280px; max-width: 340px; text-decoration: none;
+    background: var(--surface); border: 1px solid var(--border2); border-radius: 18px;
+    padding: 2rem 1.75rem; display: flex; flex-direction: column; gap: 0.6rem;
+    transition: all 0.18s; color: var(--text);
+  }
+  .tool:hover { border-color: var(--accent); transform: translateY(-3px); background: var(--surface2); }
+  .tool .icon { font-size: 2.2rem; }
+  .tool h2 { font-family: 'DM Serif Display', serif; font-size: 1.5rem; font-weight: 400; color: #fff; }
+  .tool .de { font-size: 0.95rem; color: var(--accent); }
+  .tool .fa { font-size: 0.85rem; color: var(--muted); direction: rtl; line-height: 1.7; }
+  .tool .go {
+    margin-top: 0.5rem; font-size: 0.85rem; color: var(--amber); font-weight: 500; direction: rtl;
+  }
+  footer { font-size: 0.75rem; color: var(--muted); direction: rtl; text-align: center; max-width: 520px; line-height: 1.8; }
+  @media (max-width: 600px) {
+    body { padding: 1.5rem 1rem; gap: 1.5rem; }
+    header h1 { font-size: 1.7rem; }
+    .tool { padding: 1.5rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>KMS Interview Prep</h1>
+  <p>ابزار آمادگی مصاحبه با KMS IG AG — حسین</p>
+</header>
+
+<div class="cards">
+  <a class="tool" href="./KMS_Sprechtraining.html">
+    <div class="icon">🎤</div>
+    <h2>Sprechtraining</h2>
+    <div class="de">Mock interview + Aussprache</div>
+    <div class="fa">تمرین مکالمه و تلفظ — با ضبط صدا و امتیازدهی. روی آیفون هم کار می‌کند.</div>
+    <div class="go">شروع تمرین مکالمه ←</div>
+  </a>
+  <a class="tool" href="./KMS_Interview_Prep_Flashcards.html">
+    <div class="icon">📇</div>
+    <h2>Fachbegriffe</h2>
+    <div class="de">Flashcards + Quiz</div>
+    <div class="fa">۱۱۷ اصطلاح تخصصی عمران آلمانی — فلاشکارت و کوییز.</div>
+    <div class="go">شروع مرور واژگان ←</div>
+  </a>
+</div>
+
+<footer>
+  برای ضبط صدا روی آیفون، اجازهٔ میکروفون را بده. این نسخه از طریق https باز می‌شود تا ضبط بدون مشکل کار کند. Viel Erfolg! 🍀
+</footer>
+</body>
+</html>

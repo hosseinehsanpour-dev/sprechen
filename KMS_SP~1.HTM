@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KMS Sprechtraining — Speaking Practice</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117;
+    --surface: #181b24;
+    --surface2: #21263a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --accent: #4f8ef7;
+    --accent-dim: rgba(79,142,247,0.15);
+    --green: #3ecf72;
+    --green-dim: rgba(62,207,114,0.12);
+    --red: #f75f5f;
+    --red-dim: rgba(247,95,95,0.12);
+    --amber: #f7b94f;
+    --amber-dim: rgba(247,185,79,0.12);
+  }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+  header { text-align: center; margin-bottom: 1.5rem; }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin-bottom: 0.3rem;
+  }
+  header p { font-size: 0.85rem; color: var(--muted); }
+  .mode-toggle { display: flex; gap: 6px; margin-bottom: 1.25rem; }
+  .mode-btn {
+    padding: 8px 22px;
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-weight: 500;
+  }
+  .mode-btn.active { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+  .banner {
+    max-width: 640px; width: 100%;
+    background: var(--amber-dim);
+    border: 1px solid rgba(247,185,79,0.4);
+    color: var(--amber);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    margin-bottom: 1.25rem;
+    text-align: center;
+    direction: rtl;
+  }
+  .banner.hidden { display: none; }
+  .stats-bar { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .stat { text-align: center; }
+  .stat-num { font-size: 1.5rem; font-weight: 600; font-family: 'DM Serif Display', serif; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .green-num { color: var(--green); }
+  .amber-num { color: var(--amber); }
+  .accent-num { color: var(--accent); }
+  .area { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 1rem; }
+  .progress-bar-wrap { width: 100%; background: var(--surface2); border-radius: 100px; height: 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 100px; transition: width 0.4s ease; }
+  .counter { font-size: 12px; color: var(--muted); align-self: flex-end; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 18px;
+    padding: 2rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .card-category {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); padding: 3px 10px; background: var(--accent-dim); border-radius: 100px;
+    align-self: flex-start;
+  }
+  .prompt-de {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.55rem;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .prompt-fa { font-size: 0.95rem; color: var(--amber); direction: rtl; line-height: 1.6; }
+  .control-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    padding: 11px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    font-size: 13.5px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.18s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface2); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-listen { color: var(--accent); border-color: rgba(79,142,247,0.4); }
+  .btn-rec { color: var(--green); border-color: rgba(62,207,114,0.4); }
+  .btn-rec.recording { background: var(--red-dim); color: var(--red); border-color: var(--red); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .btn-primary { background: var(--accent); color: #fff; border: none; font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { opacity: 0.88; background: var(--accent); }
+  .rec-status { font-size: 12px; color: var(--muted); min-height: 16px; }
+  .transcript-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px dashed var(--border2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    min-height: 56px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .transcript-box .placeholder { color: var(--muted); direction: rtl; }
+  .transcript-box .interim { color: var(--muted); }
+  .feedback {
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.7;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback .score-line { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .feedback.good { background: var(--green-dim); border: 1px solid rgba(62,207,114,0.35); }
+  .feedback.mid  { background: var(--amber-dim); border: 1px solid rgba(247,185,79,0.35); }
+  .feedback.low  { background: var(--red-dim); border: 1px solid rgba(247,95,95,0.35); }
+  .feedback.good .score-line { color: var(--green); }
+  .feedback.mid .score-line { color: var(--amber); }
+  .feedback.low .score-line { color: var(--red); }
+  .keys-wrap { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .key-chip {
+    font-size: 12px; padding: 4px 11px; border-radius: 100px;
+    border: 1px solid var(--border2); color: var(--muted);
+  }
+  .key-chip.hit { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .key-chip.miss { background: transparent; border-color: rgba(247,185,79,0.4); color: var(--amber); }
+  .model-wrap { border-top: 1px solid var(--border); padding-top: 12px; }
+  .model-toggle {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 0; font-weight: 500;
+  }
+  .model-body { display: none; margin-top: 10px; }
+  .model-body.show { display: block; }
+  .model-text {
+    font-size: 13.5px; line-height: 1.75; color: var(--text);
+    background: rgba(255,255,255,0.03); border-left: 2px solid var(--accent);
+    border-radius: 8px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .self-rate { display: flex; gap: 10px; }
+  .self-rate .btn { flex: 1; justify-content: center; }
+  .nav-row { display: flex; gap: 8px; justify-content: space-between; }
+  .nav-btn {
+    padding: 9px 20px; border-radius: 10px; border: 1px solid var(--border2);
+    background: transparent; color: var(--text); font-size: 13px;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.18s; font-weight: 500;
+  }
+  .nav-btn:hover { background: var(--surface2); }
+  .tip { font-size: 11px; color: var(--muted); text-align: center; direction: rtl; }
+  /* ===== MOBILE ===== */
+  @media (max-width: 600px) {
+    body { padding: 1rem 0.75rem; }
+    header { margin-bottom: 1.1rem; }
+    header h1 { font-size: 1.5rem; }
+    header p { font-size: 0.78rem; }
+    .mode-toggle { margin-bottom: 1rem; }
+    .mode-btn { padding: 7px 16px; font-size: 12px; }
+    .banner { font-size: 11.5px; padding: 10px 12px; margin-bottom: 1rem; }
+    .stats-bar { gap: 14px; margin-bottom: 1rem; }
+    .stat-num { font-size: 1.25rem; }
+    .stat-label { font-size: 10px; }
+    .area { gap: 0.85rem; max-width: 100%; }
+    .card { padding: 1.25rem 1rem; gap: 0.85rem; border-radius: 14px; }
+    .prompt-de { font-size: 1.2rem; line-height: 1.35; }
+    .prompt-fa { font-size: 0.88rem; }
+    .control-row { gap: 8px; }
+    .btn { padding: 10px 14px; font-size: 12.5px; }
+    .rec-status { font-size: 11px; }
+    .transcript-box { padding: 12px 14px; font-size: 13px; min-height: 48px; }
+    .feedback { padding: 12px 14px; font-size: 12px; line-height: 1.65; }
+    .feedback .score-line { font-size: 13px; }
+    .model-text { font-size: 12.5px; padding: 10px 12px; line-height: 1.7; }
+    .key-chip { font-size: 11px; padding: 3px 9px; }
+    .model-toggle { font-size: 12.5px; }
+    .nav-btn { padding: 8px 14px; font-size: 12.5px; }
+    .tip { font-size: 10.5px; }
+    /* keep record button visible on a separate line if needed */
+    .control-row .btn { flex: 1 0 auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>KMS Sprechtraining</h1>
+  <p>تمرین مکالمه و تلفظ آلمانی — برای مصاحبه با KMS IG AG</p>
+</header>
+
+<div class="mode-toggle">
+  <button class="mode-btn active" id="mInterview">🎤 مصاحبه</button>
+  <button class="mode-btn" id="mPron">🗣 تلفظ</button>
+</div>
+
+<div class="banner hidden" id="micBanner"></div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num accent-num" id="statTotal">0</div><div class="stat-label">کل</div></div>
+  <div class="stat"><div class="stat-num green-num" id="statDone">0</div><div class="stat-label">تمرین‌شده</div></div>
+  <div class="stat"><div class="stat-num amber-num" id="statScore">—</div><div class="stat-label" id="statScoreLabel">میانگین</div></div>
+</div>
+
+<div class="area" id="area"></div>
+
+<script>
+// ======= CONTENT =======
+const INTERVIEW = [
+  { q: "Erzählen Sie etwas über sich.", fa: "کمی درباره خودتان بگویید.",
+    model: "Mein Name ist Hossein. Ich bin Bauingenieur mit mehrjähriger Erfahrung im Hochbau, unter anderem als stellvertretender Bauleiter eines 20-stöckigen Wohnturms. Jetzt möchte ich im Rahmen eines dualen Studiums in die Bauüberwachung im Bahnbereich einsteigen.",
+    keys: ["Bauingenieur", "Hochbau", "Bauleiter", "duales Studium", "Bauüberwachung"] },
+
+  { q: "Warum möchten Sie bei KMS IG AG arbeiten?", fa: "چرا می‌خواهید در KMS کار کنید؟",
+    model: "KMS ist auf Bauüberwachung im Infrastrukturbereich spezialisiert, vor allem für die Deutsche Bahn. Mich reizt es, meine Erfahrung aus dem Hochbau mit dem Bahnbau zu verbinden und Verantwortung auf der Baustelle zu übernehmen.",
+    keys: ["Bauüberwachung", "Infrastruktur", "Deutsche Bahn", "Verantwortung"] },
+
+  { q: "Warum möchten Sie ein duales Studium machen?", fa: "چرا می‌خواهید تحصیل دوگانه را انتخاب کنید؟",
+    model: "Beim dualen Studium kann ich Theorie und Praxis direkt verbinden. Ich lerne an der Hochschule und wende das Wissen sofort auf der Baustelle an. Das passt sehr gut zu meiner praktischen Erfahrung.",
+    keys: ["duales Studium", "Theorie", "Praxis", "Hochschule", "Baustelle"] },
+
+  { q: "Was sind Ihre größten Stärken?", fa: "بزرگ‌ترین نقاط قوت شما چیست؟",
+    model: "Zu meinen Stärken zählen Sorgfalt, Teamfähigkeit und Belastbarkeit. Als Bauleiter musste ich auch unter Termindruck die Übersicht behalten und mehrere Gewerke gleichzeitig koordinieren.",
+    keys: ["Sorgfalt", "Teamfähigkeit", "Belastbarkeit", "Termindruck", "Gewerke"] },
+
+  { q: "Was ist eine Ihrer Schwächen?", fa: "یکی از نقاط ضعف شما چیست؟",
+    model: "Ich bin manchmal zu detailorientiert und möchte alles perfekt machen. Ich habe aber gelernt, Prioritäten zu setzen und Aufgaben gezielt zu delegieren.",
+    keys: ["detailorientiert", "Prioritäten", "delegieren"] },
+
+  { q: "Beschreiben Sie Ihre bisherige Berufserfahrung.", fa: "تجربه کاری خود را تا کنون شرح دهید.",
+    model: "Ich habe mehrere Jahre im Hochbau gearbeitet, zuletzt als stellvertretender Bauleiter eines Hochhauses. Ich war für die Koordination der Subunternehmer, die Qualitätskontrolle und die Dokumentation verantwortlich.",
+    keys: ["Hochbau", "Bauleiter", "Subunternehmer", "Qualitätskontrolle", "Dokumentation"] },
+
+  { q: "Was bedeutet Bauüberwachung für Sie?", fa: "نظارت بر ساخت برای شما یعنی چه؟",
+    model: "Bauüberwachung bedeutet, die Ausführung auf der Baustelle nach Plan, Vertrag und Normen zu kontrollieren. Dazu gehören Qualitätskontrolle, Mängelmanagement, Dokumentation und die Einhaltung der Sicherheitsvorschriften.",
+    keys: ["Ausführung", "Normen", "Qualitätskontrolle", "Mängelmanagement", "Dokumentation", "Sicherheit"] },
+
+  { q: "Wie gehen Sie mit Konflikten auf der Baustelle um?", fa: "چگونه با تعارض‌ها در کارگاه برخورد می‌کنید؟",
+    model: "Ich bleibe sachlich und suche das direkte Gespräch. Auf der Baustelle ist eine klare Kommunikation entscheidend. Wichtige Absprachen dokumentiere ich, um Missverständnisse zu vermeiden.",
+    keys: ["sachlich", "Gespräch", "Kommunikation", "dokumentiere"] },
+
+  { q: "Wie reagieren Sie, wenn Sie einen Mangel feststellen?", fa: "اگر نقصی در کار پیدا کنید چه می‌کنید؟",
+    model: "Ich dokumentiere den Mangel mit Fotos im Bautagebuch, informiere den Auftragnehmer und setze eine Frist zur Mängelbeseitigung. Wichtig ist eine lückenlose Dokumentation.",
+    keys: ["Mangel", "Bautagebuch", "Auftragnehmer", "Frist", "Dokumentation"] },
+
+  { q: "Was wissen Sie über die Bauarbeiten der Deutschen Bahn?", fa: "درباره کارهای ساختمانی راه‌آهن آلمان چه می‌دانید؟",
+    model: "Die Deutsche Bahn baut und erneuert ständig Gleise, Brücken, Bahnhöfe und Stellwerke. Viele Arbeiten finden in Sperrpausen statt, oft nachts, um den Zugbetrieb nicht zu stören.",
+    keys: ["Gleise", "Brücken", "Stellwerke", "Sperrpausen", "Zugbetrieb"] },
+
+  { q: "Wie organisieren Sie Ihren Arbeitstag auf der Baustelle?", fa: "روز کاری خود را در کارگاه چگونه سازماندهی می‌کنید؟",
+    model: "Ich beginne mit einer Baustellenbegehung, prüfe den Fortschritt und die Sicherheit, koordiniere die Gewerke und halte alles im Bautagebuch fest. Am Ende mache ich einen Soll-Ist-Vergleich.",
+    keys: ["Baustellenbegehung", "Fortschritt", "Sicherheit", "Gewerke", "Bautagebuch", "Soll-Ist-Vergleich"] },
+
+  { q: "Wo sehen Sie sich in fünf Jahren?", fa: "خودتان را پنج سال آینده کجا می‌بینید؟",
+    model: "Ich möchte mein duales Studium erfolgreich abschließen und mich zum Bauüberwacher Bahn qualifizieren. Langfristig möchte ich eigenverantwortlich Bauprojekte im Infrastrukturbereich betreuen.",
+    keys: ["duales Studium", "Bauüberwacher Bahn", "Infrastruktur", "eigenverantwortlich"] },
+
+  { q: "Warum sollten wir gerade Sie einstellen?", fa: "چرا باید دقیقاً شما را استخدام کنیم؟",
+    model: "Ich bringe praktische Erfahrung aus dem Hochbau mit, bin zuverlässig und sehr lernbereit. Ich kenne die Abläufe auf der Baustelle und möchte mich gezielt in der Bauüberwachung weiterentwickeln.",
+    keys: ["Erfahrung", "Hochbau", "zuverlässig", "lernbereit", "Bauüberwachung"] },
+
+  { q: "Sind Sie bereit, auch nachts oder am Wochenende zu arbeiten?", fa: "آیا حاضرید شب‌ها یا آخر هفته هم کار کنید؟",
+    model: "Ja, das ist mir bewusst. Viele Bahnarbeiten finden in Sperrpausen nachts oder am Wochenende statt. Ich bin flexibel und belastbar.",
+    keys: ["Sperrpausen", "nachts", "flexibel", "belastbar"] },
+  // === Erweiterte Fragen: Konditionen & Szenarien ===
+  { q: "Welches Gehalt erwarten Sie für das duale Studium?", fa: "انتظار حقوقی شما برای تحصیل دوگانه چقدر است؟",
+    model: "Da das duale Studium tariflich geregelt ist, orientiere ich mich an der üblichen Ausbildungsvergütung im Bauwesen. Mir ist die Qualifikation und die Praxiserfahrung wichtiger als das Einstiegsgehalt.",
+    keys: ["tariflich", "Ausbildungsvergütung", "Qualifikation", "Praxiserfahrung"] },
+
+  { q: "Ab wann könnten Sie bei uns anfangen?", fa: "از چه زمانی می‌توانید شروع به کار کنید؟",
+    model: "Ich bin flexibel und könnte zum nächsten Semesterbeginn anfangen. Falls nötig, kann ich auch früher mit einem Vorpraktikum starten.",
+    keys: ["flexibel", "Semesterbeginn", "Vorpraktikum"] },
+
+  { q: "Sind Sie bereit, für die Stelle umzuziehen?", fa: "آیا برای این شغل حاضر به نقل مکان هستید؟",
+    model: "Ja, ich bin bereit umzuziehen. Mir ist bewusst, dass Baustellen oft an wechselnden Orten liegen und Mobilität in diesem Beruf wichtig ist.",
+    keys: ["umzuziehen", "Baustellen", "Mobilität"] },
+
+  { q: "Wie schätzen Sie Ihre Deutschkenntnisse ein?", fa: "سطح آلمانی خود را چگونه ارزیابی می‌کنید؟",
+    model: "Mein Deutsch liegt auf B2-Niveau. Ich arbeite aktiv daran, mein Fachvokabular im Bauwesen zu erweitern, und nutze dafür Selbststudium, Fachliteratur und Gespräche auf der Baustelle.",
+    keys: ["B2", "Fachvokabular", "Bauwesen", "Selbststudium"] },
+
+  { q: "Welche Erfahrung haben Sie mit deutschen Normen wie DIN oder VOB?", fa: "چه تجربه‌ای با استانداردهای آلمانی مانند DIN یا VOB دارید؟",
+    model: "Ich kenne die DIN-Normen und die VOB aus meinem Selbststudium und möchte diese Kenntnisse im dualen Studium gezielt vertiefen, vor allem die VOB/B und die HOAI.",
+    keys: ["DIN", "VOB", "Selbststudium", "HOAI"] },
+
+  { q: "Der Auftragnehmer stellt einen Nachtrag wegen Mehrkosten. Wie reagieren Sie?", fa: "پیمانکار به دلیل هزینه اضافی الحاقیه می‌خواهد. چه می‌کنید؟",
+    model: "Ich prüfe zuerst, ob die Leistung wirklich außerhalb des Leistungsverzeichnisses liegt. Dann verlange ich eine prüfbare Aufstellung mit Aufmaß und Preisen und gleiche sie mit der VOB ab, bevor ich eine Empfehlung an den Auftraggeber gebe.",
+    keys: ["Leistungsverzeichnis", "Aufmaß", "VOB", "Auftraggeber"] },
+
+  { q: "Was tun Sie, wenn kurz vor der Abnahme noch ein Mangel auftritt?", fa: "اگر درست قبل از تحویل، نقصی ظاهر شود چه می‌کنید؟",
+    model: "Ich dokumentiere den Mangel sofort, informiere den Auftragnehmer und setze eine Frist zur Beseitigung. Ist der Mangel wesentlich, verschiebe ich die förmliche Abnahme. Bei kleinen Mängeln erfolgt eine Abnahme unter Vorbehalt.",
+    keys: ["dokumentiere", "Frist", "Abnahme", "Vorbehalt"] },
+
+  { q: "Wie gehen Sie mit Termindruck und Bauzeitverzögerungen um?", fa: "با فشار زمانی و تأخیرها چگونه برخورد می‌کنید؟",
+    model: "Ich bleibe ruhig und priorisiere. Behinderungen melde ich schriftlich, prüfe den Terminplan und schlage Maßnahmen zur Beschleunigung vor — etwa Schichtarbeit oder zusätzliche Gewerke.",
+    keys: ["Behinderungen", "Terminplan", "Schichtarbeit", "Gewerke"] },
+
+  { q: "Wie wichtig ist Ihnen Sicherheit auf der Baustelle?", fa: "ایمنی در کارگاه برای شما چقدر مهم است؟",
+    model: "Sicherheit hat oberste Priorität. Ohne PSA und gültige Gefährdungsbeurteilung darf niemand arbeiten. Als Bauüberwacher würde ich konsequent auf die Einhaltung der BaustellV achten.",
+    keys: ["Priorität", "PSA", "Gefährdungsbeurteilung", "BaustellV"] },
+
+  { q: "Haben Sie noch Fragen an uns?", fa: "آیا سؤالی از ما دارید؟",
+    model: "Ja, gerne. Wie sieht eine typische Praxisphase bei KMS aus, und welche Projekte könnten für mich infrage kommen? Mich interessiert außerdem, wie die Betreuung durch den Bauleiter im Unternehmen organisiert ist.",
+    keys: ["Praxisphase", "Projekte", "Betreuung", "Bauleiter"] },
+];
+
+const PRON = [
+  { de: "Bauausführung", fa: "اجرای ساختمان" },
+  { de: "Bauleitung", fa: "سرپرستی کارگاه / مدیریت ساخت" },
+  { de: "Baustellenüberwachung", fa: "نظارت بر کارگاه" },
+  { de: "Baustelleneinrichtung", fa: "تجهیز کارگاه" },
+  { de: "Abnahme", fa: "تحویل‌گیری / بازرسی نهایی" },
+  { de: "Fertigstellung", fa: "اتمام کار / تکمیل پروژه" },
+  { de: "Rohbau", fa: "اسکلت ساختمان / کار خام" },
+  { de: "Ausbau", fa: "تکمیل و نازک‌کاری" },
+  { de: "Erdarbeiten", fa: "خاک‌برداری و عملیات خاکی" },
+  { de: "Fundamentarbeiten", fa: "عملیات پی‌سازی" },
+  { de: "Stahlbetonbau", fa: "سازه بتن مسلح" },
+  { de: "Schalarbeiten", fa: "قالب‌بندی" },
+  { de: "Bewehrung", fa: "آرماتوربندی" },
+  { de: "Bauphase", fa: "مرحله ساخت" },
+  { de: "Terminplanung", fa: "برنامه‌ریزی زمان‌بندی" },
+  { de: "Kostenplanung", fa: "برنامه‌ریزی هزینه / بودجه‌بندی" },
+  { de: "Qualitätskontrolle", fa: "کنترل کیفیت" },
+  { de: "Qualitätssicherung (QS)", fa: "تضمین کیفیت" },
+  { de: "Koordination", fa: "هماهنگی" },
+  { de: "Subunternehmer (SU)", fa: "پیمانکار فرعی" },
+  { de: "Stakeholder", fa: "ذی‌نفعان" },
+  { de: "Fachplaner", fa: "مشاوران تخصصی" },
+  { de: "Dokumentation", fa: "مستندسازی" },
+  { de: "Projektfortschritt", fa: "پیشرفت پروژه" },
+  { de: "Mehrphasige Bauprozesse", fa: "فرآیندهای چند مرحله‌ای ساخت" },
+  { de: "Bauüberwachung", fa: "نظارت فنی بر ساخت" },
+  { de: "Leistungsphase 8 (LP 8)", fa: "مرحله خدمات ۸ — نظارت بر اجرا" },
+  { de: "HOAI", fa: "آیین‌نامه دستمزد مهندسان آلمان" },
+  { de: "VV BAU", fa: "دستورالعمل ساخت راه‌آهن" },
+  { de: "Ril 809", fa: "دستورالعمل ۸۰۹ راه‌آهن" },
+  { de: "SiGeKo", fa: "هماهنگ‌کننده ایمنی کارگاه" },
+  { de: "BaustellV", fa: "آیین‌نامه ایمنی کارگاه" },
+  { de: "DIN-Normen", fa: "استانداردهای ملی آلمان" },
+  { de: "Bauüberwacher Bahn (BÜB)", fa: "ناظر ساخت راه‌آهن (دارای گواهی DB)" },
+  { de: "Eisenbahn-Bundesamt (EBA)", fa: "اداره فدرال راه‌آهن (مرجع نظارتی)" },
+  { de: "Soll-Ist-Vergleich", fa: "مقایسه برنامه با اجرا (هدف/واقعیت)" },
+  { de: "Mängelmanagement", fa: "مدیریت نواقص" },
+  { de: "Gleis", fa: "خط ریل" },
+  { de: "Schiene", fa: "ریل" },
+  { de: "Schwelle", fa: "تراورس" },
+  { de: "Schotterbett", fa: "تشک بالاست (سنگ‌ریزه)" },
+  { de: "Weiche", fa: "سوزن (تقاطع و انشعاب ریل)" },
+  { de: "Oberleitung (OLA)", fa: "خطوط هوایی برق (کاتنری)" },
+  { de: "Bahnübergang", fa: "تقاطع همسطح راه‌آهن" },
+  { de: "Stellwerk", fa: "مرکز فرمان علائم (اینترلاکینگ)" },
+  { de: "Sperrpause", fa: "بازه قطع خط برای انجام کار" },
+  { de: "Betra", fa: "دستور کار و بهره‌برداری (راه‌آهن)" },
+  { de: "Lichtraumprofil", fa: "گاباری / فضای آزاد مسیر" },
+  { de: "Trassierung", fa: "تعیین مسیر (تراسه)" },
+  { de: "Planfeststellung", fa: "تصویب رسمی طرح" },
+  { de: "Hochbau", fa: "ساختمان‌سازی بالا / بناهای ارتفاعی" },
+  { de: "Tiefbau", fa: "عمران زیرزمینی / زیرساخت" },
+  { de: "Hochhaus", fa: "آسمان‌خراش / برج بلند" },
+  { de: "Untergeschoss (UG)", fa: "طبقه زیر زمین" },
+  { de: "Obergeschoss (OG)", fa: "طبقه فوقانی" },
+  { de: "Tragwerk", fa: "سیستم سازه‌ای / باربر" },
+  { de: "Fassade", fa: "نمای ساختمان" },
+  { de: "Infrastruktur", fa: "زیرساخت" },
+  { de: "Oberbau (OB)", fa: "روسازه راه‌آهن" },
+  { de: "Leit- und Sicherungstechnik (LST)", fa: "سیستم کنترل و ایمنی ریلی" },
+  { de: "Brückenbau", fa: "پل‌سازی" },
+  { de: "Tunnelbau", fa: "تونل‌سازی" },
+  { de: "Deutsche Bahn (DB)", fa: "راه‌آهن فدرال آلمان" },
+  { de: "Entwässerung", fa: "زهکشی / دفع آب" },
+  { de: "Dammbau", fa: "خاکریز / احداث دیوار خاکی" },
+  { de: "TGA (Technische Gebäudeausrüstung)", fa: "تأسیسات مکانیکی و برقی ساختمان" },
+  { de: "Gewerk", fa: "رشته / پیشه تخصصی ساختمانی" },
+  { de: "Elektroinstallation", fa: "برق‌کشی ساختمان" },
+  { de: "Sanitärtechnik", fa: "لوله‌کشی آب و فاضلاب" },
+  { de: "Polier", fa: "سرکارگر (فورمن)" },
+  { de: "Turmdrehkran", fa: "جرثقیل برجی" },
+  { de: "Bagger", fa: "بیل مکانیکی" },
+  { de: "Gerüst", fa: "داربست" },
+  { de: "Betonieren", fa: "بتن‌ریزی کردن" },
+  { de: "Aushub", fa: "گودبرداری / خاک حفاری‌شده" },
+  { de: "Verdichtung", fa: "تراکم (کوبیدن خاک)" },
+  { de: "Aufmaß", fa: "متره / برداشت مقادیر" },
+  { de: "Absteckung", fa: "پیاده‌سازی نقشه روی زمین" },
+  { de: "Vermessung", fa: "نقشه‌برداری" },
+  { de: "Bautagebuch", fa: "دفترچه روزانه کارگاه" },
+  { de: "Mangel / Mängel", fa: "نقص / عیب (کار)" },
+  { de: "Gefährdungsbeurteilung", fa: "ارزیابی خطر" },
+  { de: "Persönliche Schutzausrüstung (PSA)", fa: "تجهیزات حفاظت فردی" },
+  { de: "Unterweisung", fa: "توجیه / آموزش ایمنی" },
+  { de: "Witterung", fa: "شرایط جوی" },
+  { de: "Baustellenbegehung", fa: "بازدید کارگاه" },
+  { de: "VOB", fa: "آیین‌نامه واگذاری و قرارداد کارهای ساختمانی" },
+  { de: "VOB/B", fa: "بخش ب — شرایط عمومی قرارداد" },
+  { de: "Auftraggeber (AG)", fa: "کارفرما" },
+  { de: "Auftragnehmer (AN)", fa: "پیمانکار" },
+  { de: "Ausschreibung", fa: "مناقصه" },
+  { de: "Leistungsverzeichnis (LV)", fa: "فهرست مقادیر و خدمات (فهرست بها)" },
+  { de: "Nachtrag", fa: "الحاقیه / دستور کار اضافی (کلایم)" },
+  { de: "Bauzeitverzögerung", fa: "تأخیر در زمان اجرا" },
+  { de: "Behinderung", fa: "اختلال در روند اجرا" },
+  { de: "Gewährleistung", fa: "گارانتی / دوره تضمین" },
+  { de: "Abschlagszahlung", fa: "پرداخت علی‌الحساب" },
+  { de: "Schlussrechnung", fa: "صورت‌وضعیت قطعی" },
+  { de: "Vertragsstrafe", fa: "جریمه قراردادی (وجه التزام)" },
+  { de: "Bürgschaft", fa: "ضمانت‌نامه" },
+  { de: "Vorstellungsgespräch", fa: "مصاحبه شغلی / استخدامی" },
+  { de: "Stärken und Schwächen", fa: "نقاط قوت و ضعف" },
+  { de: "Motivation", fa: "انگیزه" },
+  { de: "Teamfähigkeit", fa: "روحیه کار تیمی" },
+  { de: "Belastbarkeit", fa: "تحمل فشار کاری" },
+  { de: "Zuverlässigkeit", fa: "قابل‌اعتماد بودن" },
+  { de: "Sorgfalt", fa: "دقت و وسواس کاری" },
+  { de: "Eigeninitiative", fa: "ابتکار عمل / خودانگیختگی" },
+  { de: "Lernbereitschaft", fa: "اشتیاق به یادگیری" },
+  { de: "Werdegang", fa: "مسیر و سوابق شغلی" },
+  { de: "Weiterbildung", fa: "آموزش تکمیلی / توسعه حرفه‌ای" },
+  { de: "Verantwortungsbewusstsein", fa: "مسئولیت‌پذیری" },
+  { de: "Duales Studium", fa: "تحصیل دوگانه (کار + دانشگاه)" },
+  { de: "Praxisphase", fa: "مرحله عملی (در شرکت)" },
+  { de: "Theoriephase", fa: "مرحله تئوری (در دانشگاه)" },
+  { de: "Ausbildungsbetrieb", fa: "شرکت آموزش‌دهنده" },
+  { de: "Bachelorarbeit", fa: "پایان‌نامه کارشناسی" },
+  // === Beispielsätze (sentences) ===
+  { de: "Ich war für die Bauüberwachung des Wohnturms verantwortlich.", fa: "من مسئول نظارت بر ساخت برج مسکونی بودم." },
+  { de: "Die Bewehrung muss vor dem Betonieren geprüft werden.", fa: "آرماتوربندی باید قبل از بتن‌ریزی بازرسی شود." },
+  { de: "Festgestellte Mängel werden im Bautagebuch dokumentiert.", fa: "نواقص شناسایی‌شده در دفترچه روزانه ثبت می‌شوند." },
+  { de: "Viele Arbeiten finden nachts in der Sperrpause statt.", fa: "بسیاری از کارها شب‌ها در بازه قطع خط انجام می‌شوند." },
+  { de: "Sicherheit hat auf der Baustelle oberste Priorität.", fa: "ایمنی در کارگاه بالاترین اولویت را دارد." },
+  { de: "Ich koordiniere mehrere Gewerke gleichzeitig.", fa: "من چند رشته تخصصی را همزمان هماهنگ می‌کنم." },
+];
+
+// ======= STATE =======
+let mode = "interview";
+let idx = 0;
+const list = () => (mode === "interview" ? INTERVIEW : PRON);
+const done = { interview: new Set(), pron: new Set() };
+const pronScores = [];      // numeric scores for pron items
+const interviewCoverage = []; // coverage % for interview items
+
+// ======= SPEECH / CAPABILITIES =======
+const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+// iOS Safari exposes webkitSpeechRecognition but live dictation does not work
+// reliably, so we only use auto-transcription off iOS. iOS gets record + self-rate.
+const USE_SR = !!SRClass && !IS_IOS;
+const HAS_RECORDER = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+const RECMODE = USE_SR ? "transcribe" : (HAS_RECORDER ? "record" : "none");
+
+let rec = null, recognizing = false, finalText = "", interimText = "", autoStopTimer = null;
+// MediaRecorder state (iOS / browsers without working SpeechRecognition)
+let mediaStream = null, mediaRecorder = null, recordedChunks = [], recordedURL = null, isRecording = false;
+if (USE_SR) {
+  rec = new SRClass();
+  rec.lang = "de-DE";
+  rec.interimResults = true;
+  rec.continuous = true;
+  rec.onresult = (e) => {
+    interimText = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t + " ";
+      else interimText += t;
+    }
+    updateLive();
+  };
+  rec.onerror = (e) => handleRecError(e.error);
+  rec.onend = () => { if (recognizing) { recognizing = false; finishRec(); } };
+}
+
+let voices = [];
+function loadVoices() { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; }
+if (window.speechSynthesis) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "de-DE";
+  u.rate = 0.95;
+  const de = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("de"));
+  if (de) u.voice = de;
+  window.speechSynthesis.speak(u);
+}
+
+// ======= TEXT HELPERS =======
+function normalize(s) {
+  return (s || "")
+    .toLowerCase()
+    .replace(/ß/g, "ss")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[m][n];
+}
+function similarity(a, b) {
+  const na = normalize(a), nb = normalize(b);
+  if (!na && !nb) return 100;
+  const dist = lev(na, nb);
+  return Math.max(0, Math.round((1 - dist / Math.max(na.length, nb.length)) * 100));
+}
+
+// ======= UI =======
+const area = document.getElementById("area");
+
+document.getElementById("mInterview").addEventListener("click", () => switchMode("interview"));
+document.getElementById("mPron").addEventListener("click", () => switchMode("pron"));
+
+function switchMode(m) {
+  stopIfRec();
+  mode = m;
+  idx = 0;
+  document.getElementById("mInterview").classList.toggle("active", m === "interview");
+  document.getElementById("mPron").classList.toggle("active", m === "pron");
+  render();
+}
+
+function updateStats() {
+  document.getElementById("statTotal").textContent = list().length;
+  document.getElementById("statDone").textContent = done[mode].size;
+  const lbl = document.getElementById("statScoreLabel");
+  const sc = document.getElementById("statScore");
+  if (mode === "pron") {
+    lbl.textContent = "میانگین تلفظ";
+    sc.textContent = pronScores.length ? Math.round(pronScores.reduce((a, b) => a + b, 0) / pronScores.length) + "%" : "—";
+  } else {
+    lbl.textContent = "میانگین پوشش";
+    sc.textContent = interviewCoverage.length ? Math.round(interviewCoverage.reduce((a, b) => a + b, 0) / interviewCoverage.length) + "%" : "—";
+  }
+}
+
+function micBanner() {
+  const b = document.getElementById("micBanner");
+  if (RECMODE === "transcribe") { b.classList.add("hidden"); return; }
+  b.classList.remove("hidden");
+  if (RECMODE === "record") {
+    b.innerHTML = "📱 روی Safari آیفون رونویسی خودکار کار نمی‌کند. به‌جایش: <b>🔊 بشنو</b> ← <b>🎙️ صدای خودت را ضبط کن</b> ← <b>▶️ پخش کن</b> و با نمونه مقایسه کن، بعد خودت امتیاز بده.";
+  } else {
+    b.innerHTML = "ℹ️ ضبط در این حالت در دسترس نیست. می‌توانی <b>🔊 بشنوی</b> و خودت ارزیابی کنی. برای رونویسی خودکار، فایل را در <b>Chrome</b> یا <b>Edge</b> باز کن.";
+  }
+}
+
+function render() {
+  micBanner();
+  updateStats();
+  const items = list();
+  if (idx >= items.length) { renderDone(); return; }
+  const pct = Math.round((idx / items.length) * 100);
+  const card = items[idx];
+  if (mode === "interview") renderInterview(card, pct);
+  else renderPron(card, pct);
+}
+
+function recControls() {
+  if (RECMODE === "transcribe") {
+    return `
+    <button class="btn btn-rec" id="recBtn">🎤 شروع ضبط</button>
+    <span class="rec-status" id="recStatus"></span>`;
+  }
+  if (RECMODE === "record") {
+    return `
+    <button class="btn btn-rec" id="recBtn">🎙️ ضبط صدای من</button>
+    <button class="btn btn-listen" id="playBtn" style="display:none">▶️ پخش صدای من</button>
+    <span class="rec-status" id="recStatus"></span>`;
+  }
+  return `<span class="rec-status" id="recStatus"></span>`;
+}
+function transcriptHint() {
+  if (RECMODE === "transcribe") return mode === "interview"
+    ? "پاسخت را به آلمانی بگو — اینجا نوشته می‌شود…"
+    : "گوش کن، بعد تکرار کن — صدای تو اینجا می‌آید…";
+  if (RECMODE === "record") return "🔊 بشنو، بعد 🎙️ صدای خودت را ضبط و ▶️ پخش کن.";
+  return "🔊 بشنو و بلند تکرار کن، بعد خودت ارزیابی کن.";
+}
+function selfRateRow() {
+  if (RECMODE === "transcribe") return "";
+  return `
+    <div class="self-rate" id="selfRate">
+      <button class="btn btn-rec" id="rateGood">✓ خوب گفتم</button>
+      <button class="btn" id="rateBad" style="color:var(--amber);border-color:rgba(247,185,79,0.4)">✗ نیاز به تمرین</button>
+    </div>`;
+}
+function attachRecListeners() {
+  if (RECMODE === "transcribe") {
+    const rb = document.getElementById("recBtn");
+    if (rb) rb.addEventListener("click", toggleRec);
+  } else if (RECMODE === "record") {
+    const rb = document.getElementById("recBtn");
+    if (rb) rb.addEventListener("click", toggleRecord);
+    const pb = document.getElementById("playBtn");
+    if (pb) pb.addEventListener("click", playMyRecording);
+  }
+  const g = document.getElementById("rateGood");
+  const bad = document.getElementById("rateBad");
+  if (g) g.addEventListener("click", () => selfRate(true));
+  if (bad) bad.addEventListener("click", () => selfRate(false));
+}
+
+function renderInterview(card, pct) {
+  area.innerHTML = `
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    <div class="counter">${idx + 1} / ${INTERVIEW.length}</div>
+    <div class="card">
+      <span class="card-category">سؤال مصاحبه</span>
+      <div class="prompt-de">${card.q}</div>
+      <div class="prompt-fa">${card.fa}</div>
+      <div class="control-row">
+        <button class="btn btn-listen" id="listenQ">🔊 شنیدن سؤال</button>
+        ${recControls()}
+      </div>
+      <div class="transcript-box" id="transcript"><span class="placeholder">${transcriptHint()}</span></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="model-wrap">
+        <button class="model-toggle" id="modelToggle">▸ نمایش پاسخ نمونه و کلمات کلیدی</button>
+        <div class="model-body" id="modelBody">
+          <div class="model-text">${card.model}</div>
+          <button class="btn btn-listen" id="listenModel">🔊 شنیدن پاسخ نمونه</button>
+          <div class="keys-wrap" id="keysWrap">${card.keys.map(k => `<span class="key-chip" data-key="${normalize(k)}">${k}</span>`).join("")}</div>
+        </div>
+      </div>
+      ${selfRateRow()}
+      <div class="tip">نکته: ابتدا خودت جواب بده، بعد پاسخ نمونه را ببین.</div>
+      <div class="nav-row">
+        <button class="nav-btn" id="prevBtn" ${idx === 0 ? "disabled" : ""}>← قبلی</button>
+        <button class="nav-btn" id="nextBtn">بعدی →</button>
+      </div>
+    </div>`;
+  document.getElementById("listenQ").addEventListener("click", () => speak(card.q));
+  document.getElementById("listenModel").addEventListener("click", () => speak(card.model));
+  document.getElementById("modelToggle").addEventListener("click", toggleModel);
+  document.getElementById("prevBtn").addEventListener("click", prev);
+  document.getElementById("nextBtn").addEventListener("click", next);
+  attachRecListeners();
+}
+
+function renderPron(card, pct) {
+  area.innerHTML = `
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    <div class="counter">${idx + 1} / ${PRON.length}</div>
+    <div class="card">
+      <span class="card-category">تمرین تلفظ</span>
+      <div class="prompt-de">${card.de}</div>
+      <div class="prompt-fa">${card.fa}</div>
+      <div class="control-row">
+        <button class="btn btn-listen" id="listenTarget">🔊 شنیدن</button>
+        ${recControls()}
+      </div>
+      <div class="transcript-box" id="transcript"><span class="placeholder">${transcriptHint()}</span></div>
+      <div class="feedback" id="feedback"></div>
+      ${selfRateRow()}
+      <div class="tip">${RECMODE === "transcribe" ? "نکته: واضح و کمی آهسته صحبت کن تا تشخیص دقیق‌تر باشد." : "نکته: اول 🔊 بشنو، بعد بلند تکرار کن و با نمونه مقایسه کن."}</div>
+      <div class="nav-row">
+        <button class="nav-btn" id="prevBtn" ${idx === 0 ? "disabled" : ""}>← قبلی</button>
+        <button class="nav-btn" id="nextBtn">بعدی →</button>
+      </div>
+    </div>`;
+  document.getElementById("listenTarget").addEventListener("click", () => speak(card.de));
+  document.getElementById("prevBtn").addEventListener("click", prev);
+  document.getElementById("nextBtn").addEventListener("click", next);
+  attachRecListeners();
+}
+
+function toggleModel() {
+  const body = document.getElementById("modelBody");
+  const tog = document.getElementById("modelToggle");
+  const show = !body.classList.contains("show");
+  body.classList.toggle("show", show);
+  tog.textContent = (show ? "▾ پنهان کردن پاسخ نمونه" : "▸ نمایش پاسخ نمونه و کلمات کلیدی");
+}
+
+// ======= RECORDING =======
+function toggleRec() {
+  if (recognizing) { if (rec) { try { rec.stop(); } catch (e) {} } return; }
+  finalText = ""; interimText = "";
+  const fb = document.getElementById("feedback");
+  if (fb) fb.classList.remove("show");
+  try { rec.start(); } catch (e) { /* already started */ }
+  recognizing = true;
+  const btn = document.getElementById("recBtn");
+  btn.classList.add("recording");
+  btn.textContent = "⏹ توقف ضبط";
+  setStatus("🔴 در حال ضبط… حالا صحبت کن");
+  clearTimeout(autoStopTimer);
+  autoStopTimer = setTimeout(() => { if (recognizing && rec) { try { rec.stop(); } catch (e) {} } }, mode === "interview" ? 25000 : 9000);
+}
+function setStatus(t) { const s = document.getElementById("recStatus"); if (s) s.textContent = t; }
+function updateLive() {
+  const box = document.getElementById("transcript");
+  if (!box) return;
+  const txt = (finalText + interimText).trim();
+  box.innerHTML = txt ? `${escapeHtml(finalText)}<span class="interim">${escapeHtml(interimText)}</span>` : `<span class="placeholder">…</span>`;
+}
+function finishRec() {
+  clearTimeout(autoStopTimer);
+  const btn = document.getElementById("recBtn");
+  if (btn) { btn.classList.remove("recording"); btn.textContent = "🎤 دوباره ضبط"; }
+  setStatus("");
+  const transcript = (finalText + interimText).trim();
+  if (!transcript) { setStatus("صدایی شنیده نشد — دوباره امتحان کن."); return; }
+  if (mode === "interview") evalInterview(transcript);
+  else evalPron(transcript);
+}
+function handleRecError(err) {
+  recognizing = false;
+  const btn = document.getElementById("recBtn");
+  if (btn) { btn.classList.remove("recording"); btn.textContent = "🎤 شروع ضبط"; }
+  let msg = "خطا در ضبط — دوباره امتحان کن.";
+  if (err === "not-allowed" || err === "service-not-allowed") msg = "دسترسی به میکروفون رد شد. لطفاً در مرورگر اجازه بده.";
+  else if (err === "no-speech") msg = "صدایی شنیده نشد — دوباره امتحان کن.";
+  else if (err === "audio-capture") msg = "میکروفونی پیدا نشد.";
+  setStatus(msg);
+}
+function escapeHtml(s) { return (s || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+
+// ======= RECORD + SELF-RATE (iOS / no-SR fallback) =======
+async function toggleRecord() {
+  if (isRecording) { stopRecorder(); return; }
+  const fb = document.getElementById("feedback"); if (fb) fb.classList.remove("show");
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+    setStatus("ضبط در این حالت ممکن نیست — فقط 🔊 گوش بده و خودارزیابی کن."); return;
+  }
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    setStatus("میکروفون اجازه نگرفت. در تنظیمات Safari اجازه بده — یا فقط 🔊 گوش بده و خودت امتیاز بده.");
+    return;
+  }
+  recordedChunks = [];
+  try { mediaRecorder = new MediaRecorder(mediaStream); }
+  catch (e) {
+    setStatus("ضبط پشتیبانی نمی‌شود — فقط 🔊 گوش بده و خودارزیابی کن.");
+    mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; return;
+  }
+  mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) recordedChunks.push(ev.data); };
+  mediaRecorder.onstop = () => {
+    if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+    if (recordedURL) URL.revokeObjectURL(recordedURL);
+    const type = (recordedChunks[0] && recordedChunks[0].type) ? recordedChunks[0].type : "audio/mp4";
+    const blob = new Blob(recordedChunks, { type });
+    recordedURL = URL.createObjectURL(blob);
+    const pb = document.getElementById("playBtn");
+    if (pb) pb.style.display = "inline-flex";
+    setStatus("ضبط شد ✓ — ▶️ پخش کن و با 🔊 نمونه مقایسه کن، بعد امتیاز بده.");
+  };
+  try { mediaRecorder.start(); } catch (e) { setStatus("شروع ضبط ناموفق بود."); return; }
+  isRecording = true;
+  const btn = document.getElementById("recBtn");
+  btn.classList.add("recording"); btn.textContent = "⏹ توقف";
+  setStatus("🔴 در حال ضبط… حالا صحبت کن");
+  clearTimeout(autoStopTimer);
+  autoStopTimer = setTimeout(() => { if (isRecording) stopRecorder(); }, mode === "interview" ? 30000 : 10000);
+}
+function stopRecorder() {
+  if (!isRecording) return;
+  isRecording = false;
+  clearTimeout(autoStopTimer);
+  const btn = document.getElementById("recBtn");
+  if (btn) { btn.classList.remove("recording"); btn.textContent = "🎙️ دوباره ضبط"; }
+  try { mediaRecorder.stop(); } catch (e) {}
+}
+function playMyRecording() {
+  if (!recordedURL) { setStatus("هنوز چیزی ضبط نشده."); return; }
+  try { const a = new Audio(recordedURL); a.play(); } catch (e) {}
+}
+function selfRate(ok) {
+  if (mode === "interview") {
+    const body = document.getElementById("modelBody");
+    if (body && !body.classList.contains("show")) toggleModel();
+    if (!done.interview.has(idx)) done.interview.add(idx);
+    interviewCoverage.push(ok ? 100 : 0);
+  } else {
+    if (!done.pron.has(idx)) done.pron.add(idx);
+    pronScores.push(ok ? 100 : 0);
+  }
+  updateStats();
+  const fb = document.getElementById("feedback");
+  if (fb) {
+    fb.className = "feedback show " + (ok ? "good" : "mid");
+    fb.innerHTML = ok
+      ? `<div class="score-line">✓ ثبت شد — Sehr gut!</div>${mode === "interview" ? "پاسخ نمونه را هم یک‌بار مرور کن." : "برای اطمینان دوباره با 🔊 مقایسه کن."}`
+      : `<div class="score-line">ثبت شد — بازم تمرین کن</div>${mode === "interview" ? "پاسخ نمونه و کلمات کلیدی را ببین و دوباره بگو." : "🔊 را بزن و دوباره بلند تکرار کن."}`;
+  }
+  const g = document.getElementById("rateGood"), bad = document.getElementById("rateBad");
+  if (g) g.style.opacity = ok ? "1" : "0.45";
+  if (bad) bad.style.opacity = ok ? "0.45" : "1";
+}
+
+// ======= EVALUATION =======
+function evalInterview(transcript) {
+  const card = INTERVIEW[idx];
+  const normT = normalize(transcript);
+  let hit = 0;
+  document.querySelectorAll("#keysWrap .key-chip").forEach(chip => {
+    const key = chip.getAttribute("data-key");
+    const ok = normT.includes(key);
+    chip.classList.toggle("hit", ok);
+    chip.classList.toggle("miss", !ok);
+    if (ok) hit++;
+  });
+  // auto-open model so the chips are visible
+  const body = document.getElementById("modelBody");
+  if (body && !body.classList.contains("show")) toggleModel();
+  const coverage = Math.round((hit / card.keys.length) * 100);
+  const words = normT ? normT.split(" ").length : 0;
+  if (!done[mode].has(idx)) { done[mode].add(idx); }
+  interviewCoverage.push(coverage);
+  updateStats();
+  const fb = document.getElementById("feedback");
+  const cls = coverage >= 70 ? "good" : coverage >= 40 ? "mid" : "low";
+  const head = coverage >= 70 ? "✓ Sehr gut!" : coverage >= 40 ? "Gut — fast geschafft" : "Weiter üben";
+  fb.className = "feedback show " + cls;
+  fb.innerHTML = `
+    <div class="score-line">${head} — ${hit}/${card.keys.length} کلمهٔ کلیدی (${coverage}%)</div>
+    تعداد کلمات گفته‌شده: ${words}. کلمات سبز را گفتی؛ کلمات نارنجی را در جواب بگنجان.
+    <div style="margin-top:8px;color:var(--muted);">متن گفته‌شدهٔ تو: «${escapeHtml(transcript)}»</div>`;
+}
+
+function evalPron(transcript) {
+  const card = PRON[idx];
+  const score = similarity(card.de, transcript);
+  const targetWords = normalize(card.de).split(" ").filter(Boolean);
+  const saidWords = new Set(normalize(transcript).split(" ").filter(Boolean));
+  const highlighted = targetWords.map(w => saidWords.has(w)
+    ? `<span style="color:var(--green)">${w}</span>`
+    : `<span style="color:var(--amber)">${w}</span>`).join(" ");
+  if (!done[mode].has(idx)) done[mode].add(idx);
+  pronScores.push(score);
+  updateStats();
+  const fb = document.getElementById("feedback");
+  const cls = score >= 80 ? "good" : score >= 55 ? "mid" : "low";
+  const head = score >= 80 ? "✓ Ausgezeichnet!" : score >= 55 ? "Gut — noch etwas üben" : "Nochmal versuchen";
+  fb.className = "feedback show " + cls;
+  fb.innerHTML = `
+    <div class="score-line">${head} — تطابق ${score}%</div>
+    هدف: ${highlighted}
+    <div style="margin-top:8px;color:var(--muted);">شنیده شد: «${escapeHtml(transcript)}»</div>`;
+}
+
+// ======= NAV =======
+function prev() { stopIfRec(); idx = Math.max(0, idx - 1); render(); }
+function next() { stopIfRec(); idx++; render(); }
+function stopIfRec() {
+  if (recognizing && rec) { recognizing = false; try { rec.stop(); } catch (e) {} }
+  if (isRecording) stopRecorder();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+function renderDone() {
+  const isPron = mode === "pron";
+  const arr = isPron ? pronScores : interviewCoverage;
+  const avg = arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
+  const emoji = avg >= 75 ? "🏆" : avg >= 50 ? "👍" : "💪";
+  area.innerHTML = `
+    <div class="card" style="text-align:center;align-items:center;gap:1rem;">
+      <div style="font-family:'DM Serif Display',serif;font-size:2.2rem;color:#fff;">${emoji} ${avg}%</div>
+      <div style="color:var(--muted);direction:rtl;line-height:1.8;">
+        ${isPron ? "میانگین تلفظ" : "میانگین پوشش کلمات کلیدی"}: ${avg}%<br>
+        ${done[mode].size} مورد را تمرین کردی. ${avg >= 75 ? "عالی! برای مصاحبه آماده‌ای." : "یک دور دیگر تکرار کن تا روان‌تر شوی."}
+      </div>
+      <button class="btn btn-primary" id="restartBtn">🔄 از اول</button>
+    </div>`;
+  document.getElementById("restartBtn").addEventListener("click", () => { idx = 0; render(); });
+}
+
+// ======= BOOT =======
+render();
+</script>
+</body>
+</html>
